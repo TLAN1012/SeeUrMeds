@@ -56,3 +56,6 @@ footer { padding:12px; color:var(--sub); font-size:12px; border-top:1px solid va
 .long ul { margin:6px 0 2px; padding-left:18px; } .long li { margin:5px 0; } .long li b { font-weight:600; word-break:break-word; }
 #update { margin:10px 12px 0; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--warn); font-size:12px; }
 #update a { color:var(--accent); }
+.prompt { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; margin:8px 0 4px; padding-top:8px; border-top:1px dashed var(--line); }
+.prompt input { flex:1 1 140px; min-width:0; font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); }
+.prompt .sub { flex-basis:100%; }
