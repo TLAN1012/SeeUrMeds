@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { groupMeds, lookup, groupLabs, longTermMeds, newerNotice, interactionPrompt } = self.SeeUrMeds;
+  const { groupMeds, lookup, groupLabs, longTermMeds, newerNotice, interactionPrompt, dateNum } = self.SeeUrMeds;
   const REPO = 'https://github.com/TLAN1012/SeeUrMeds';
   const RAW = 'https://raw.githubusercontent.com/TLAN1012/SeeUrMeds/main/extension/';
   const IMG = 'https://mcp.fda.gov.tw/insert/shapeImg/';
@@ -27,9 +27,13 @@
       img.referrerPolicy = 'no-referrer';
       img.alt = info.name_zh || m.drug;
       img.title = '點一下看原圖';
-      img.src = IMG + info.img;
-      img.addEventListener('click', () => window.open(IMG + info.img + '?c=o', '_blank', 'noopener'));
-      img.addEventListener('error', () => { pic.textContent = '外觀照讀取失敗'; });
+      // 食藥署有的照片網址要多 _img_1;舊版對照表把它截掉了,讀不到就補上再試一次(取自 cornguo/SeeUrMeds 5810c49)
+      const srcs = [IMG + info.img];
+      if (!/_img_\d+$/.test(info.img)) srcs.push(IMG + info.img + '_img_1');
+      let k = 0;
+      img.src = srcs[0];
+      img.addEventListener('click', () => window.open(img.src + '?c=o', '_blank', 'noopener'));
+      img.addEventListener('error', () => { if (++k < srcs.length) img.src = srcs[k]; else pic.textContent = '外觀照讀取失敗'; });
       pic.append(img);
     } else {
       pic.textContent = info ? '食藥署沒有這顆藥的外觀照' : '無外觀資料';
@@ -221,9 +225,14 @@
       box.open = true;
       box.append(el('summary', '', `長期用藥（近半年、28 天以上）${long.length} 種`));
       const ul = el('ul'), items = [];
+      // 最近一次開立已超過三個月的,換底色(可能已停用)
+      const now = new Date(), c3 = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+      const cut3 = c3.getFullYear() * 10000 + (c3.getMonth() + 1) * 100 + c3.getDate();
+      let stale = 0;
       for (const m of long) {
         const info = lookup(data, m.drug);
         const li = el('li');
+        if (dateNum(m.date) < cut3) { li.className = 'stale'; stale++; }
         li.append(el('b', '', m.drug));
         if (info && info.name_zh) li.append(' ', el('span', 'zh', info.name_zh));
         const ing = m.ingredient || (info && info.ingredients);
@@ -232,7 +241,9 @@
         ul.append(li);
         items.push({ drug: m.drug, zh: info && info.name_zh, ingredient: ing, usage: m.usage });
       }
-      box.append(ul, promptButton(items));
+      box.append(ul);
+      if (stale) box.append(el('div', 'sub legend', '有底色：最近一次開立已超過三個月。'));
+      box.append(promptButton(items));
       frag.append(box);
     }
     for (const g of groupMeds(meds)) {
